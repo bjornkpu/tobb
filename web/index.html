@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="no">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOBB Financial Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+</head>
+
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <button class="sidebar-toggle" id="sidebar-toggle" title="Toggle sidebar">
+                <span class="hamburger"></span>
+            </button>
+            <h1 class="sidebar-title">TOBB</h1>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="#balance" class="nav-item active" data-page="balance">
+                <span class="nav-icon">📈</span>
+                <span class="nav-label">Balance</span>
+            </a>
+            <a href="#vendors" class="nav-item" data-page="vendors">
+                <span class="nav-icon">👥</span>
+                <span class="nav-label">Top Vendors</span>
+            </a>
+            <a href="#intelligence" class="nav-item" data-page="intelligence">
+                <span class="nav-icon">🔍</span>
+                <span class="nav-label">Intelligence</span>
+            </a>
+            <a href="#simulation" class="nav-item" data-page="simulation">
+                <span class="nav-icon">🎯</span>
+                <span class="nav-label">Simulation</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p class="footer-text">Last Updated</p>
+            <p class="footer-date" id="last-updated"></p>
+        </div>
+    </aside>
+
+    <!-- Mobile overlay -->
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <!-- Main content -->
+    <main class="main-content">
+        <div class="page-header">
+            <h2 class="page-title" id="page-title">Balance Trajectory</h2>
+            <button class="mobile-menu-btn" id="mobile-menu-btn">
+                <span class="hamburger"></span>
+            </button>
+        </div>
+
+        <!-- Balance Page -->
+        <div id="balance-page" class="page active">
+            <div class="controls-bar">
+                <div class="year-range-control">
+                    <label class="control-label" id="year-range-label">Select Year Range:</label>
+                    <div class="range-slider-container">
+                        <div class="range-slider">
+                            <div class="range-track"></div>
+                            <div class="range-fill" id="range-fill"></div>
+                            <input type="range" id="range-from" class="range-input" min="0" max="10" value="5" step="1">
+                            <input type="range" id="range-to" class="range-input" min="0" max="10" value="10" step="1">
+                            <div class="range-labels" id="range-labels"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-container">
+                <div class="stats-grid" id="balance-stats"></div>
+                <div id="stats-indicator" class="stats-indicator"></div>
+            </div>
+
+            <div class="chart-card">
+                <canvas id="balance-chart"></canvas>
+            </div>
+
+            <div class="chart-card" style="height: auto;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3 style="margin: 0;">Transactions</h3>
+                    <button id="clear-transaction-filter"
+                        style="display: none; padding: 0.5rem 1rem; background: #ef4444; color: white; border: none; border-radius: 6px; cursor: pointer;">Clear
+                        Filter</button>
+                </div>
+                <div id="transaction-filter-info" style="margin-bottom: 1rem; color: #64748b; font-size: 0.875rem;">
+                </div>
+                <div style="overflow-x: auto;">
+                    <table id="transactions-table" style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0;">
+                                <th style="padding: 0.75rem; text-align: left;">Date</th>
+                                <th style="padding: 0.75rem; text-align: left;">Supplier</th>
+                                <th style="padding: 0.75rem; text-align: left;">Description</th>
+                                <th style="padding: 0.75rem; text-align: right;">Amount</th>
+                                <th style="padding: 0.75rem; text-align: right;">Cumulative</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactions-body">
+                            <tr>
+                                <td colspan="5" style="padding: 2rem; text-align: center; color: #94a3b8;">Loading
+                                    transactions...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vendors Page -->
+        <div id="vendors-page" class="page">
+            <div class="controls-bar">
+                <label class="control-item">
+                    <span>Year:</span>
+                    <select id="vendor-year-select"></select>
+                </label>
+                <label class="control-item">
+                    <span>Compare with:</span>
+                    <select id="vendor-year-compare">
+                        <option value="">None</option>
+                    </select>
+                </label>
+                <label class="control-item">
+                    <span>Show Top:</span>
+                    <select id="vendor-top-select">
+                        <option value="10">10</option>
+                        <option value="15" selected>15</option>
+                        <option value="20">20</option>
+                        <option value="all">All</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="chart-card">
+                <canvas id="vendors-chart"></canvas>
+            </div>
+
+            <div class="table-card">
+                <table id="vendors-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Supplier</th>
+                            <th>Total Spent</th>
+                            <th>Invoices</th>
+                            <th>Avg Invoice</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Intelligence Page -->
+        <div id="intelligence-page" class="page">
+            <div class="controls-bar">
+                <label class="control-item">
+                    <span>Year:</span>
+                    <select id="intelligence-year-select"></select>
+                </label>
+                <label class="control-item">
+                    <span>Compare with:</span>
+                    <select id="intelligence-year-compare">
+                        <option value="">None</option>
+                    </select>
+                </label>
+                <label class="control-item">
+                    <span>Contract Type:</span>
+                    <select id="contract-type-filter">
+                        <option value="all">All</option>
+                        <option value="Recurring">Recurring</option>
+                        <option value="Sporadic">Sporadic</option>
+                        <option value="One-time">One-time</option>
+                    </select>
+                </label>
+                <label class="control-item">
+                    <input type="text" id="vendor-search" placeholder="Search supplier...">
+                </label>
+            </div>
+
+            <div class="table-card">
+                <table id="intelligence-table">
+                    <thead>
+                        <tr>
+                            <th>Supplier</th>
+                            <th>Total Spent</th>
+                            <th>Invoices</th>
+                            <th>Contract Type</th>
+                            <th>Avg Invoice</th>
+                            <th>First Invoice</th>
+                            <th>Last Invoice</th>
+                            <th>Months Active</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Simulation Page -->
+        <div id="simulation-page" class="page">
+            <div class="simulation-intro">
+                <p>Project 2026 balance using 2025 transactions. Exclude transactions by contract type or manually.</p>
+            </div>
+
+            <div class="simulation-controls-grid">
+                <div class="control-card">
+                    <h3>Exclude by Contract Type</h3>
+                    <label>
+                        <input type="checkbox" class="exclude-contract" value="One-time"> One-time
+                    </label>
+                    <label>
+                        <input type="checkbox" class="exclude-contract" value="Sporadic"> Sporadic
+                    </label>
+                    <label>
+                        <input type="checkbox" class="exclude-contract" value="Recurring"> Recurring
+                    </label>
+                </div>
+
+                <div class="control-card">
+                    <h3>Simulation Settings</h3>
+                    <label>
+                        Starting Balance (2026):
+                        <input type="number" id="starting-balance" value="0" step="1000">
+                    </label>
+                    <div class="button-group">
+                        <button id="run-simulation" class="primary-button">Run Simulation</button>
+                        <button id="reset-simulation" class="secondary-button">Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-grid" id="simulation-stats"></div>
+
+            <div class="chart-card">
+                <canvas id="simulation-chart"></canvas>
+            </div>
+
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Transactions to Apply</h3>
+                    <p class="hint">Uncheck transactions to exclude them from the simulation</p>
+                </div>
+                <table id="simulation-transactions-table">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="select-all-transactions" checked></th>
+                            <th>Supplier</th>
+                            <th>Amount</th>
+                            <th>Contract Type</th>
+                            <th>Last Invoice</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
