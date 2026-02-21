@@ -1,0 +1,10 @@
+reference-projects/
+__pycache__/
+dist/
+.venv/
+.ruff_cache/
+.pytest_cache/
+data/
+mitmproxy/flow*
+mitmproxy/openapi*
+docs/previous_projects/
